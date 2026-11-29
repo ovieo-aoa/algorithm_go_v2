@@ -53,21 +53,7 @@ const PYTHON_DSL_PRELUDE = `
 _dispensed = []
 _dispense_error = None
 _action_count = 0
-_MAX_ACTIONS = 200
-
-def _subset_sum_possible(amount, bills):
-    if amount == 0:
-        return True
-    if amount < 0:
-        return False
-    dp = [False] * (amount + 1)
-    dp[0] = True
-    for bill in bills:
-        if bill <= amount:
-            for s in range(amount, bill - 1, -1):
-                if dp[s - bill]:
-                    dp[s] = True
-    return dp[amount]
+_MAX_ACTIONS = 500
 
 def has_note(note):
     """Returns True if at least one bill of value 'note' is still in the drawer."""
@@ -77,18 +63,6 @@ def count_note(note):
     """Returns how many bills of value 'note' are left in the drawer."""
     return drawer.count(note)
 
-def can_make(amount):
-    """Returns True if 'amount' can be made using the bills currently left in drawer."""
-    return _subset_sum_possible(amount, drawer)
-
-def can_dispense(note):
-    """Returns True if 'note' is in the drawer, fits in remaining, and leaves a solvable remainder."""
-    if note not in drawer or note > remaining:
-        return False
-    temp = list(drawer)
-    temp.remove(note)
-    return _subset_sum_possible(remaining - note, temp)
-
 def dispense(note):
     """Hands out one bill of value 'note' from the drawer and reduces remaining."""
     global remaining, _dispense_error, _action_count
@@ -96,7 +70,7 @@ def dispense(note):
         return
     _action_count += 1
     if _action_count > _MAX_ACTIONS:
-        _dispense_error = "Infinite loop detected! Too many dispense/put_back actions (>200)."
+        _dispense_error = "Action limit exceeded (>500 dispense/put_back calls). Check for infinite loops."
         return
     if not isinstance(note, int) or isinstance(note, bool):
         _dispense_error = f"Invalid bill value ({note!r}). Must be an integer."
@@ -118,7 +92,7 @@ def put_back(note):
         return
     _action_count += 1
     if _action_count > _MAX_ACTIONS:
-        _dispense_error = "Infinite loop detected! Too many dispense/put_back actions (>200)."
+        _dispense_error = "Action limit exceeded (>500 dispense/put_back calls). Check for infinite loops."
         return
     if note not in _dispensed:
         _dispense_error = f"Cannot put back \${note} — you haven't dispensed one!"
@@ -181,7 +155,7 @@ VERIFICATION_CASES = [
     {"name": "Exact $73", "target": 73, "drawer": [50, 20, 10, 5, 1, 1, 1], "twist": False},
     {"name": "Sparse Till", "target": 34, "drawer": [20, 10, 1, 1, 1, 1], "twist": False},
     {"name": "Full Register", "target": 99, "drawer": [50, 20, 20, 5, 1, 1, 1, 1], "twist": False},
-    # Rounds 13-16: Low-Change Twists
+    # Rounds 13-16: Low-Change Twists (Greedy gets trapped — requires Backtracking or DP)
     {"name": "Twist 1: $60 Trap", "target": 60, "drawer": [50, 20, 20, 20], "twist": True},
     {"name": "Twist 2: $30 Quarter Trap", "target": 30, "drawer": [25, 10, 10, 10], "twist": True},
     {"name": "Twist 3: $80 Trap", "target": 80, "drawer": [50, 20, 20, 20, 20], "twist": True},
@@ -224,12 +198,12 @@ def _format_snapshot(target_amt, init_drawer, bot_bills, opt_bills):
     d_str = ", ".join(f"\${b}" for b in sorted(init_drawer, reverse=True))
     b_str = ", ".join(f"\${b}" for b in bot_bills) if bot_bills else "none"
     o_str = ", ".join(f"\${b}" for b in opt_bills) if opt_bills else "none"
-    return (
-        f"Target:   \${target_amt}\\n"
-        f"Register: [{d_str}]\\n"
-        f"Your Bot: [{b_str}] ({len(bot_bills)} bills)\\n"
+    return chr(10).join([
+        f"Target:   \${target_amt}",
+        f"Register: [{d_str}]",
+        f"Your Bot: [{b_str}] ({len(bot_bills)} bills)",
         f"Optimal:  [{o_str}] ({len(opt_bills)} bills)"
-    )
+    ])
 
 def _run():
     try:
@@ -336,22 +310,21 @@ _run()
 `;
 
 const STARTER_CODE = `# GOAL: Dispense exact change equal to 'target' using the fewest bills.
+# Warning: Some rounds are traps where taking the biggest bill first fails!
 #
 # BUILT-IN VARIABLES:
 #   target    -> Total dollar amount the customer needs (e.g. 38)
 #   remaining -> Amount still left to dispense (starts equal to target)
-#   notes     -> Bill values in the register from biggest to smallest (e.g. [50, 20, 10, 5, 1])
-#   drawer    -> Every physical bill currently in the cash register
+#   notes     -> Unique bill values in the register, largest to smallest
+#   drawer    -> List of every physical bill currently in the cash register
 #
 # BUILT-IN COMMANDS:
-#   dispense(note)      -> Hand out one bill and subtract it from remaining
-#   put_back(note)      -> Return a dispensed bill back into the drawer
-#   has_note(note)      -> True if at least one of that bill is in the drawer
-#   count_note(note)    -> Number of that bill left in the drawer
-#   can_dispense(note)  -> True if dispensing 'note' won't trap the remaining amount
-#   can_make(amount)    -> True if 'amount' can still be made from the drawer
+#   dispense(note)   -> Hand out one bill from drawer and subtract it from remaining
+#   put_back(note)   -> Return a dispensed bill back into drawer and add to remaining
+#   has_note(note)   -> True if at least one of that bill is in the drawer
+#   count_note(note) -> Number of that bill left in the drawer
 
-# Starter Strategy (Incomplete! Only checks $20 and $10 once — finish the loop!):
+# Starter Strategy (Incomplete! Only checks $20 and $10 once — build your algorithm!):
 if remaining >= 20 and has_note(20):
     dispense(20)
 
@@ -370,7 +343,7 @@ export default function ChangeMakerArena() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const uid = user?.id || 'guest';
-  const storageKey = (field) => `algo_cm_dsl_v2_${uid}_${field}`;
+  const storageKey = (field) => `algo_cm_dsl_v4_${uid}_${field}`;
 
   const [code, setCode] = useState(() => localStorage.getItem(storageKey('code')) || STARTER_CODE);
   const [logs, setLogs] = useState(() => {
@@ -391,7 +364,11 @@ export default function ChangeMakerArena() {
     LIVE_PRESETS.find((p) => p.id === selectedPresetId) || LIVE_PRESETS[0];
 
   useEffect(() => {
-    localStorage.setItem(storageKey('code'), code);
+    if (code === STARTER_CODE) {
+      localStorage.removeItem(storageKey('code'));
+    } else {
+      localStorage.setItem(storageKey('code'), code);
+    }
   }, [code, uid]);
 
   useEffect(() => {
@@ -596,6 +573,7 @@ export default function ChangeMakerArena() {
       setConfirmResetCode(true);
       return;
     }
+    localStorage.removeItem(storageKey('code'));
     setCode(STARTER_CODE);
     setLiveResult(null);
     setConfirmResetCode(false);
