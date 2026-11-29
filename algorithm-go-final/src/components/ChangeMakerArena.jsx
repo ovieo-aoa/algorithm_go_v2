@@ -190,19 +190,20 @@ def _execute_case(target_amt, init_drawer, compiled_code):
     dispensed = env.get("_dispensed", [])
     rem = env.get("remaining", target_amt)
     if rem != 0:
-        return None, f"Short-changed! Dispensed \${sum(dispensed)} out of \${target_amt} (\${rem} still remaining).", dispensed
+        msg = "Short-changed! Dispensed $" + str(sum(dispensed)) + " out of $" + str(target_amt) + " ($" + str(rem) + " still remaining)."
+        return None, msg, dispensed
 
     return dispensed, None, dispensed
 
 def _format_snapshot(target_amt, init_drawer, bot_bills, opt_bills):
-    d_str = ", ".join(f"\${b}" for b in sorted(init_drawer, reverse=True))
-    b_str = ", ".join(f"\${b}" for b in bot_bills) if bot_bills else "none"
-    o_str = ", ".join(f"\${b}" for b in opt_bills) if opt_bills else "none"
+    d_str = ", ".join("$" + str(b) for b in sorted(init_drawer, reverse=True))
+    b_str = ", ".join("$" + str(b) for b in bot_bills) if bot_bills else "none"
+    o_str = ", ".join("$" + str(b) for b in opt_bills) if opt_bills else "none"
     return chr(10).join([
-        f"Target:   \${target_amt}",
-        f"Register: [{d_str}]",
-        f"Your Bot: [{b_str}] ({len(bot_bills)} bills)",
-        f"Optimal:  [{o_str}] ({len(opt_bills)} bills)"
+        "Target:   $" + str(target_amt),
+        "Register: [" + d_str + "]",
+        "Your Bot: [" + b_str + "] (" + str(len(bot_bills)) + " bills)",
+        "Optimal:  [" + o_str + "] (" + str(len(opt_bills)) + " bills)"
     ])
 
 def _run():
