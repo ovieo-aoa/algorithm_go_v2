@@ -23,9 +23,9 @@ export const GAMES_CONFIG = [
   },
   {
     id: 'change-maker',
-    title: 'Change Maker',
-    description: 'Given a target number and a list of coin values, return the smallest possible number of coins.',
-    fallbackIsActive: false,
+    title: 'Change Maker Engine',
+    description: 'Dispense exact change from a limited cash register using the fewest bills possible—without falling into low-change traps.',
+    fallbackIsActive: true,
     gradient: 'from-rose-600 to-red-700',
     border: 'border-rose-400',
     pattern: 'radial-gradient(rgba(255,255,255,0.2) 2px, transparent 2px)',
