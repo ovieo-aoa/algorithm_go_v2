@@ -9,14 +9,27 @@ import {
   CheckCircle2,
   AlertCircle,
   RefreshCw,
-  Loader2
+  Loader2,
+  WifiOff
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
+function formatAuthError(err) {
+  const msg = err?.message || String(err || 'Unexpected authentication error.');
+  if (
+    msg.toLowerCase().includes('failed to fetch') ||
+    msg.toLowerCase().includes('networkerror') ||
+    msg.toLowerCase().includes('load failed')
+  ) {
+    return 'Network error ("Failed to fetch"): Could not reach Supabase. Check that VITE_SUPABASE_URL in .env is correct, your Supabase project is not paused, and no ad-blocker/DNS is blocking *.supabase.co.';
+  }
+  return msg;
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, authOffline, demoLogin } = useAuth();
 
   const [isSignUp, setIsSignUp] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -30,6 +43,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
+  const [isNetworkError, setIsNetworkError] = useState(false);
 
   // Redirect to dashboard if already authenticated
   useEffect(() => {
@@ -50,6 +64,16 @@ export default function LoginPage() {
     setError('');
     setInfoMessage('');
     setNeedsConfirmation(false);
+    setIsNetworkError(false);
+  };
+
+  const handleEnterDemoMode = () => {
+    const fallbackName =
+      fullName.trim() ||
+      (email.includes('@') ? email.split('@')[0] : '') ||
+      'Player';
+    demoLogin(fallbackName, 'student');
+    navigate('/dashboard', { replace: true });
   };
 
   const handleResendConfirmation = async () => {
@@ -57,28 +81,39 @@ export default function LoginPage() {
       setError('Enter your email address above first so we know where to resend the link.');
       return;
     }
-    if (resending || resendCooldown > 0) return;
+    if (resending || resendCooldown > 0 || !supabase) return;
 
     setResending(true);
     setError('');
+    setIsNetworkError(false);
 
-    const { error: resendError } = await supabase.auth.resend({
-      type: 'signup',
-      email: email.trim(),
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`
+        }
+      });
+
+      if (resendError) {
+        const formatted = formatAuthError(resendError);
+        setError(formatted);
+        setIsNetworkError(formatted.includes('Failed to fetch'));
+        return;
       }
-    });
 
-    setResending(false);
-
-    if (resendError) {
-      setError(resendError.message);
-      return;
+      setInfoMessage(
+        `A new confirmation link has been sent to ${email.trim()}. Check your inbox and spam folder.`
+      );
+      setResendCooldown(60);
+    } catch (err) {
+      const formatted = formatAuthError(err);
+      setError(formatted);
+      setIsNetworkError(formatted.includes('Failed to fetch'));
+    } finally {
+      setResending(false);
     }
-
-    setInfoMessage(`A new confirmation link has been sent to ${email.trim()}. Check your inbox and spam folder.`);
-    setResendCooldown(60);
   };
 
   const handleSubmit = async (e) => {
@@ -86,9 +121,10 @@ export default function LoginPage() {
     setError('');
     setInfoMessage('');
     setNeedsConfirmation(false);
+    setIsNetworkError(false);
 
-    if (!isSupabaseConfigured) {
-      navigate('/dashboard');
+    if (!isSupabaseConfigured || !supabase) {
+      handleEnterDemoMode();
       return;
     }
 
@@ -115,17 +151,17 @@ export default function LoginPage() {
         });
 
         if (signUpError) {
-          setError(signUpError.message);
+          const formatted = formatAuthError(signUpError);
+          setError(formatted);
+          setIsNetworkError(formatted.includes('Failed to fetch'));
           return;
         }
 
-        // Supabase returns empty identities when the email already exists
         if (data?.user?.identities?.length === 0) {
           setError('An account with this email already exists. Switch to Sign In instead.');
           return;
         }
 
-        // Email confirmation enabled -> session is null until verified
         if (data?.user && !data?.session) {
           setInfoMessage(
             `Confirmation email sent to ${cleanEmail}. Click the verification link in your inbox (check spam too) before signing in.`
@@ -137,7 +173,6 @@ export default function LoginPage() {
           return;
         }
 
-        // If email confirmation is disabled in Supabase, session exists immediately
         if (data?.session) {
           navigate('/dashboard', { replace: true });
         }
@@ -152,7 +187,9 @@ export default function LoginPage() {
             setError('Your email address has not been confirmed yet.');
             setNeedsConfirmation(true);
           } else {
-            setError(signInError.message);
+            const formatted = formatAuthError(signInError);
+            setError(formatted);
+            setIsNetworkError(formatted.includes('Failed to fetch'));
           }
           return;
         }
@@ -161,6 +198,10 @@ export default function LoginPage() {
           navigate('/dashboard', { replace: true });
         }
       }
+    } catch (err) {
+      const formatted = formatAuthError(err);
+      setError(formatted);
+      setIsNetworkError(formatted.includes('Failed to fetch'));
     } finally {
       setLoading(false);
     }
@@ -238,7 +279,7 @@ export default function LoginPage() {
           {error && (
             <div className="p-4 rounded-2xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-sm flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <p className="leading-relaxed">{error}</p>
                 {needsConfirmation && (
                   <button
@@ -251,6 +292,16 @@ export default function LoginPage() {
                     {resendCooldown > 0
                       ? `Resend available in ${resendCooldown}s`
                       : 'Resend confirmation email'}
+                  </button>
+                )}
+                {(isNetworkError || authOffline) && (
+                  <button
+                    type="button"
+                    onClick={handleEnterDemoMode}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-xs font-bold text-amber-300 transition"
+                  >
+                    <WifiOff className="w-3.5 h-3.5" />
+                    Continue in Offline Demo Mode
                   </button>
                 )}
               </div>
@@ -331,10 +382,23 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {!isSupabaseConfigured && (
-            <p className="text-center text-xs text-amber-400/90">
-              Supabase keys not detected — submitting enters Demo Mode.
-            </p>
+          {(!isSupabaseConfigured || authOffline) && (
+            <div className="text-center space-y-2">
+              <p className="text-xs text-amber-400/90">
+                {!isSupabaseConfigured
+                  ? 'Supabase keys not detected — submitting enters Demo Mode.'
+                  : 'Supabase connection offline — you can still test in Demo Mode.'}
+              </p>
+              {authOffline && (
+                <button
+                  type="button"
+                  onClick={handleEnterDemoMode}
+                  className="text-xs font-bold text-orange-400 hover:text-orange-300 underline"
+                >
+                  Launch Offline Demo Mode
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>
