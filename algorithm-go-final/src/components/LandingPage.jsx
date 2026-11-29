@@ -4,11 +4,9 @@ import {
   Terminal,
   Play,
   Cpu,
-  ShieldCheck,
-  Sparkles,
   ArrowRight,
   Code2,
-  Trophy
+  Compass
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -57,22 +55,12 @@ else:
     turn_around()`
   },
   {
-    filename: 'binary_search.py',
-    badge: 'O(log n) Speed',
-    code: `def guess_number(low, high):
-    attempts = 0
-
-    while low <= high:
-        mid = (low + high) // 2
-        attempts += 1
-        result = check_guess(mid)
-
-        if result == "CORRECT":
-            return mid
-        elif result == "HIGHER":
-            low = mid + 1
-        else:
-            high = mid - 1`
+    filename: 'change_maker.py',
+    badge: 'Optimal Drawer',
+    code: `# Algorithm Go — Bounded Change Maker
+for note in [50, 20, 10, 5, 1]:
+    while remaining >= note and has_note(note):
+        dispense(note)`
   }
 ];
 
@@ -85,7 +73,7 @@ const BUILTINS = new Set([
   'play', 'play_any', 'play_random', 'winning_box', 'fork_box',
   'is_empty', 'has_piece', 'move_forward', 'turn_left', 'turn_right',
   'turn_around', 'wall_left', 'wall_ahead', 'wall_right', 'at_goal',
-  'check_guess', 'celebrate'
+  'dispense', 'has_note', 'celebrate'
 ]);
 
 function highlightPythonLine(line) {
@@ -141,7 +129,7 @@ function highlightPythonLine(line) {
 function BackgroundCodeEditor() {
   const [snippetIndex, setSnippetIndex] = useState(0);
   const [charCount, setCharCount] = useState(0);
-  const [phase, setPhase] = useState('typing'); // 'typing' | 'pause' | 'clearing'
+  const [phase, setPhase] = useState('typing');
 
   const current = CODE_SNIPPETS[snippetIndex];
 
@@ -179,13 +167,10 @@ function BackgroundCodeEditor() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 overflow-hidden select-none z-0 flex items-center justify-center p-4 sm:p-10"
     >
-      {/* Subtle Ambient Orange Glow */}
       <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[780px] h-[420px] bg-orange-600/15 blur-[140px] rounded-full" />
       <div className="absolute bottom-0 right-10 w-[520px] h-[360px] bg-amber-500/10 blur-[130px] rounded-full" />
 
-      {/* Background Code Editor Window */}
       <div className="w-full max-w-5xl h-[78vh] max-h-[720px] rounded-3xl border border-stone-800/80 bg-stone-900/55 shadow-2xl overflow-hidden flex flex-col opacity-45 sm:opacity-50 backdrop-blur-[1px]">
-        {/* Editor Title Bar */}
         <div className="h-11 bg-stone-950/90 border-b border-stone-800/80 px-4 flex items-center justify-between text-xs font-mono">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-rose-500/70" />
@@ -201,7 +186,6 @@ function BackgroundCodeEditor() {
           </span>
         </div>
 
-        {/* Editor Code Area */}
         <div className="flex-1 p-5 sm:p-8 font-mono text-xs sm:text-sm md:text-[15px] leading-relaxed overflow-hidden">
           {visibleLines.map((line, idx) => {
             const isLastLine = idx === visibleLines.length - 1;
@@ -222,7 +206,6 @@ function BackgroundCodeEditor() {
         </div>
       </div>
 
-      {/* Radial Vignette so Hero Text stays razor-sharp */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(12,10,9,0.52)_0%,rgba(12,10,9,0.88)_68%,rgba(12,10,9,0.97)_100%)]" />
     </div>
   );
@@ -234,7 +217,6 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen w-full bg-stone-950 text-stone-100 flex flex-col justify-between overflow-x-hidden font-sans">
-      {/* Live Typing Code Editor Backdrop */}
       <BackgroundCodeEditor />
 
       {/* Top Navigation */}
@@ -274,25 +256,21 @@ export default function LandingPage() {
       </header>
 
       {/* Center Hero Section */}
-      <main className="relative z-10 max-w-4xl mx-auto px-6 py-16 text-center space-y-8">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-stone-900/90 border border-orange-500/30 text-orange-400 text-xs font-mono uppercase tracking-wider shadow">
-          <Sparkles className="w-3.5 h-3.5" />
-          Interactive Python Game Arenas
+      <main className="relative z-10 w-full max-w-5xl mx-auto px-6 py-16 text-center space-y-10">
+        <div className="space-y-5">
+          <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black uppercase tracking-tight leading-none">
+            <span className="bg-gradient-to-r from-orange-400 via-amber-300 to-orange-500 bg-clip-text text-transparent">
+              Algorithm Go
+            </span>
+          </h1>
+
+          <p className="max-w-2xl mx-auto text-base sm:text-xl text-stone-300 leading-relaxed">
+            Master programming logic by writing real Python bots—tested live in your browser
+            against undefeated opponents.
+          </p>
         </div>
 
-        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08]">
-          Write Real Python.{' '}
-          <span className="bg-gradient-to-r from-orange-400 via-amber-400 to-orange-500 bg-clip-text text-transparent">
-            Outsmart the Arena.
-          </span>
-        </h1>
-
-        <p className="max-w-2xl mx-auto text-base sm:text-xl text-stone-300 leading-relaxed">
-          Learn logic, conditionals, and search algorithms by programming autonomous bots in real
-          Python—tested live in your browser against undefeated opponents.
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <button
             onClick={() => navigate(user ? '/dashboard' : '/login')}
             className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-extrabold text-base shadow-xl shadow-orange-600/25 flex items-center justify-center gap-2.5 transition"
@@ -311,29 +289,21 @@ export default function LandingPage() {
           </button>
         </div>
 
-        {/* Feature Highlights */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-10 text-left">
-          <div className="p-5 rounded-2xl bg-stone-900/80 border border-stone-800/90 backdrop-blur-md space-y-2">
-            <Cpu className="w-5 h-5 text-orange-400" />
-            <h3 className="font-bold text-stone-100">In-Browser Python 3</h3>
-            <p className="text-xs sm:text-sm text-stone-400 leading-relaxed">
-              Zero setup required. Your Python code runs securely in an isolated browser sandbox.
-            </p>
-          </div>
+        {/* Full-Width Mission Bar */}
+        <div className="pt-6">
+          <div className="w-full rounded-2xl bg-stone-900/85 border border-stone-800/90 border-l-4 border-l-orange-500 backdrop-blur-md px-6 py-5 sm:px-8 sm:py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-left shadow-xl">
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="p-2 rounded-lg bg-orange-500/15 border border-orange-500/30 text-orange-400">
+                <Compass className="w-5 h-5" />
+              </div>
+              <span className="text-xs font-mono font-bold uppercase tracking-widest text-orange-400">
+                Our Mission
+              </span>
+            </div>
 
-          <div className="p-5 rounded-2xl bg-stone-900/80 border border-stone-800/90 backdrop-blur-md space-y-2">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
-            <h3 className="font-bold text-stone-100">Automated Verification</h3>
-            <p className="text-xs sm:text-sm text-stone-400 leading-relaxed">
-              Every bot faces a 16-match test suite with visual board diagnostics on every edge case.
-            </p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-stone-900/80 border border-stone-800/90 backdrop-blur-md space-y-2">
-            <Trophy className="w-5 h-5 text-amber-400" />
-            <h3 className="font-bold text-stone-100">Built for Classroom Flow</h3>
-            <p className="text-xs sm:text-sm text-stone-400 leading-relaxed">
-              Progress from intuitive game rules to optimal search and recursion at your own pace.
+            <p className="text-sm sm:text-base text-stone-200 leading-relaxed flex-1">
+              Turn algorithmic thinking from passive syntax memorization into hands-on strategy—giving
+              every student an instant, zero-setup arena to build, test, and sharpen real Python logic.
             </p>
           </div>
         </div>
