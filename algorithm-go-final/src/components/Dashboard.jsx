@@ -13,23 +13,28 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!isSupabaseConfigured || !user || user.id === 'demo-id') return;
-    
-    // Fetch user progress
+
     supabase
       .from('user_progress')
       .select('*')
       .eq('user_id', user.id)
-      .then(({ data }) => { if (data) setProgress(data); });
-      
-    // Fetch live game status from DB (Flaw 2 Fix: Dynamic Config)
+      .then(({ data }) => {
+        if (data) setProgress(data);
+      });
+
     supabase
       .from('games')
       .select('id, is_active')
-      .then(({ data }) => { if (data) setDbGames(data); });
+      .then(({ data }) => {
+        if (data) setDbGames(data);
+      });
   }, [user]);
 
   const solvedCount = progress.filter((p) => p.is_solved).length;
-  const bestSpeed = progress.find((p) => p.best_execution_ms)?.best_execution_ms;
+  const executionTimes = progress
+    .map((p) => p.best_execution_ms)
+    .filter((ms) => typeof ms === 'number' && ms > 0);
+  const bestSpeed = executionTimes.length > 0 ? Math.min(...executionTimes) : null;
 
   const handleLogout = async () => {
     await signOut();
@@ -86,7 +91,8 @@ export default function Dashboard() {
             <div>
               <p className="text-stone-400 text-sm">Problems Solved</p>
               <p className="text-3xl font-extrabold mt-1">
-                {solvedCount} <span className="text-lg text-stone-500 font-normal">/ {GAMES_CONFIG.length}</span>
+                {solvedCount}{' '}
+                <span className="text-lg text-stone-500 font-normal">/ {GAMES_CONFIG.length}</span>
               </p>
             </div>
           </div>
@@ -98,7 +104,7 @@ export default function Dashboard() {
             <div>
               <p className="text-stone-400 text-sm">Fastest Verification Run</p>
               <p className="text-3xl font-extrabold mt-1">
-                {bestSpeed ? `${bestSpeed.toFixed(1)} ms` : '--'}
+                {bestSpeed != null ? `${bestSpeed.toFixed(1)} ms` : '--'}
               </p>
             </div>
           </div>
@@ -106,7 +112,7 @@ export default function Dashboard() {
 
         <section className="space-y-8 pb-16">
           {GAMES_CONFIG.map((game) => {
-            const dbOverride = dbGames.find(g => g.id === game.id);
+            const dbOverride = dbGames.find((g) => g.id === game.id);
             const isActuallyActive = dbOverride ? dbOverride.is_active : game.fallbackIsActive;
             const isSolved = progress.some((p) => p.game_id === game.id && p.is_solved);
             const canOpen = isActuallyActive || profile?.role === 'admin';
