@@ -190,7 +190,6 @@ def _minimax(b, is_max, ai_mark, human_mark):
         return best
 
 def _optimal_opponent_move(b, ai_mark, human_mark, style="center_first"):
-    # Immediate win or block first
     for mark in (ai_mark, human_mark):
         for a, c, d in WIN_LINES:
             vals = [b[a], b[c], b[d]]
@@ -240,7 +239,8 @@ def _format_board_snapshot(b):
             idx = r * 3 + c
             cells.append(b[idx] if b[idx] != ' ' else str(idx + 1))
         rows.append(" " + " | ".join(cells) + " ")
-    return "\\n---+---+---\\n".join(rows)
+    sep = chr(10) + "---+---+---" + chr(10)
+    return sep.join(rows)
 
 def _run():
     try:
@@ -283,7 +283,6 @@ def _run():
             "stdout": buf.getvalue()
         })
 
-    # 16-match verification suite (as X first, as O second, and against all 9 openings)
     matches = []
     for style in ("center_first", "corner_first"):
         matches.append(("X", None, style))
@@ -410,7 +409,7 @@ export default function TicTacToeArena() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const uid = user?.id || 'guest';
-  const storageKey = (field) => `algo_ttt_dsl_v2_${uid}_${field}`;
+  const storageKey = (field) => `algo_ttt_dsl_v3_${uid}_${field}`;
 
   const [code, setCode] = useState(() => localStorage.getItem(storageKey('code')) || STARTER_CODE);
   const [logs, setLogs] = useState(() => {
@@ -430,7 +429,11 @@ export default function TicTacToeArena() {
   const botMark = userMark === 'X' ? 'O' : 'X';
 
   useEffect(() => {
-    localStorage.setItem(storageKey('code'), code);
+    if (code === STARTER_CODE) {
+      localStorage.removeItem(storageKey('code'));
+    } else {
+      localStorage.setItem(storageKey('code'), code);
+    }
   }, [code, uid]);
 
   useEffect(() => {
@@ -654,6 +657,7 @@ export default function TicTacToeArena() {
       setConfirmResetCode(true);
       return;
     }
+    localStorage.removeItem(storageKey('code'));
     setCode(STARTER_CODE);
     setConfirmResetCode(false);
     addLog('info', 'Editor restored to Python starter template.');
